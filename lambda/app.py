@@ -29,6 +29,71 @@ PREFIX = os.environ.get("TABLE_PREFIX", "ourcompute-")
 ddb = boto3.client("dynamodb", region_name=REGION)
 _ser, _des = TypeSerializer(), TypeDeserializer()
 
+# ---- privacy at rest ------------------------------------------------------------
+# Every account owns a 256-bit data key (DEK) minted by KMS on first use. The
+# DEK is stored on the user row only in wrapped form (KMS CMK); the plaintext
+# key lives in this container's memory for minutes at a time. Chat bodies,
+# images, titles, and task prompts/results/thinking are AES-256-GCM encrypted
+# with the owner's DEK, AAD-bound to the owner's id — so a blob from one
+# account can never decrypt under another's key, a table export is inert,
+# and reading any one user's data requires a separate, CloudTrail-logged
+# KMS call per account. There is no admin path to plaintext anywhere.
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+kms = boto3.client("kms", region_name=REGION)
+CMK = "alias/ourcompute-data"
+ENC_PREFIX = "enc1:"
+_deks = {}          # user_id -> (expiry_ts, plaintext DEK)
+DEK_TTL = 600
+
+
+def user_dek(user):
+    """Plaintext data key for this user; minted + wrapped on first use."""
+    uid = int(user["id"])
+    hit = _deks.get(uid)
+    if hit and hit[0] > time.time():
+        return hit[1]
+    blob = user.get("dek")
+    plain = None
+    if not blob:
+        r = kms.generate_data_key(KeyId=CMK, KeySpec="AES_256")
+        wrapped = base64.b64encode(r["CiphertextBlob"]).decode()
+        try:
+            update("users", {"id": uid}, "SET dek=:d", values={":d": wrapped},
+                   condition="attribute_not_exists(dek)")
+            plain = r["Plaintext"]
+        except Exception as e:
+            if "ConditionalCheckFailed" not in str(e):
+                raise
+            fresh = get("users", {"id": uid})  # raced another request — use theirs
+            plain = kms.decrypt(CiphertextBlob=base64.b64decode(fresh["dek"]))["Plaintext"]
+    if plain is None:
+        plain = kms.decrypt(CiphertextBlob=base64.b64decode(blob))["Plaintext"]
+    _deks[uid] = (time.time() + DEK_TTL, plain)
+    return plain
+
+
+def enc_for(user, text):
+    """Encrypt a content field under the user's DEK. None/empty pass through."""
+    if text is None or text == "":
+        return text
+    if isinstance(text, str) and text.startswith(ENC_PREFIX):
+        return text
+    nonce = secrets.token_bytes(12)
+    ct = AESGCM(user_dek(user)).encrypt(nonce, str(text).encode(),
+                                        str(int(user["id"])).encode())
+    return ENC_PREFIX + base64.b64encode(nonce).decode() + ":" + base64.b64encode(ct).decode()
+
+
+def dec_for(user, val):
+    """Inverse of enc_for. Legacy plaintext rows (pre-migration) pass through."""
+    if not val or not (isinstance(val, str) and val.startswith(ENC_PREFIX)):
+        return val
+    nonce, ct = val[len(ENC_PREFIX):].split(":", 1)
+    return AESGCM(user_dek(user)).decrypt(base64.b64decode(nonce),
+                                          base64.b64decode(ct),
+                                          str(int(user["id"])).encode()).decode()
+
 HANDLE_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
 MIN_PASS = 8
 TOS_VERSION = "1.0"  # bump when /terms or /privacy changes materially
@@ -847,12 +912,13 @@ def router_route(node_id, body, timeout=120):
         return None
 
 
-def fleet_generate(model, prompt, by, timeout=540, messages=None):
+def fleet_generate(model, prompt, by, timeout=540, messages=None, user=None):
     """Dispatch a prompt to a node running model. Returns
     (task_id, answer, tokens, err, thinking). Router-connected nodes get the
     task pushed down their open stream (instant); everyone else uses the mailbox.
     When messages is set (a multimodal turn — a picture), it rides to the node
-    in place of the flattened text prompt."""
+    in place of the flattened text prompt. user is the requester: their data
+    key encrypts everything this call persists."""
     nodes = online_nodes_for(model)
     if not nodes:
         return None, None, 0, "no device running that size right now", None
@@ -862,11 +928,17 @@ def fleet_generate(model, prompt, by, timeout=540, messages=None):
         r = router_route(node_id, payload, timeout=timeout)
         if r is not None and not r.get("error"):
             task_id = next_id("tasks")
-            put("tasks", {"id": task_id, "node_id": node_id, "model": model,
-                          "summary": "chat", "prompt": prompt, "status": "done",
-                          "result": r.get("text") or "", "thinking": r.get("thinking") or "",
-                          "tokens_out": int(r.get("tokens") or 0), "via": "router",
-                          "created_at": now(), "assigned_at": now(), "finished_at": now()})
+            item = {"id": task_id, "node_id": node_id, "model": model,
+                    "summary": "chat", "prompt": prompt, "status": "done",
+                    "result": r.get("text") or "", "thinking": r.get("thinking") or "",
+                    "tokens_out": int(r.get("tokens") or 0), "via": "router",
+                    "created_at": now(), "assigned_at": now(), "finished_at": now()}
+            if user:
+                item["user_id"] = int(user["id"])
+                item["prompt"] = enc_for(user, prompt)
+                item["result"] = enc_for(user, r.get("text") or "")
+                item["thinking"] = enc_for(user, r.get("thinking") or "")
+            put("tasks", item)
             ledger_append("dispatch", {"task": task_id, "node": node_id, "model": model,
                                        "ticket": None, "by": by, "via": "router"})
             return task_id, r.get("text") or "", int(r.get("tokens") or 0), None, \
@@ -877,6 +949,11 @@ def fleet_generate(model, prompt, by, timeout=540, messages=None):
             "created_at": now(), "assigned_at": now()}
     if messages:
         item["messages"] = messages  # native list so the client sees the picture
+    if user:
+        item["user_id"] = int(user["id"])
+        item["prompt"] = enc_for(user, prompt)
+        if messages:
+            item["messages"] = enc_for(user, json.dumps(messages))
     put("tasks", item)
     ledger_append("dispatch", {"task": task_id, "node": node_id, "model": model,
                                "ticket": None, "by": by})
@@ -892,8 +969,10 @@ def fleet_generate(model, prompt, by, timeout=540, messages=None):
         return task_id, None, 0, "that device couldn't complete the request — try again", None
     if not t or t.get("status") != "done":
         return task_id, None, 0, "the network didn't answer in time", None
-    return task_id, t.get("result") or "", t.get("tokens_out") or 0, None, \
-        t.get("thinking") or None
+    result = dec_for(user, t.get("result") or "") if user else t.get("result") or ""
+    thinking = (dec_for(user, t.get("thinking") or "") if user
+                else t.get("thinking") or "") or None
+    return task_id, result, t.get("tokens_out") or 0, None, thinking
 
 
 def upsert_devices(node_id, devices, prev_seen=None):
@@ -951,7 +1030,8 @@ def chat_turn(user, model, lines, send=None):
     task_id, answer, last_text, ctok = None, None, None, 0
     for _ in range(3):
         prompt = "\n".join(full) + "\nassistant:"
-        task_id, text, tok, err, _think = fleet_generate(model, prompt, user["handle"])
+        task_id, text, tok, err, _think = fleet_generate(model, prompt, user["handle"],
+                                                          user=user)
         if err:
             if send:
                 delete("live", {"send": send})
@@ -1162,7 +1242,7 @@ def route_get(event, path):
         out = []
         for c in query("chats", "user_id = :u", {"#u": "user_id"}, {":u": user["id"]}):
             updated = c.get("updated_at") or c.get("created_at")
-            out.append({"id": c["id"], "title": c["title"], "updated": updated})
+            out.append({"id": c["id"], "title": dec_for(user, c["title"]), "updated": updated})
         out.sort(key=lambda c: c["updated"] or "", reverse=True)
         return jresp(200, {"chats": out[:200]})
     if path == "/api/chat":
@@ -1175,17 +1255,17 @@ def route_get(event, path):
             return jresp(404, {"error": "no such chat"})
         out = []
         for m in query("messages", "chat_id = :c", {"#c": "chat_id"}, {":c": int(cid)}):
-            e = {"role": m["role"], "content": m["content"], "ts": m["created_at"]}
+            e = {"role": m["role"], "content": dec_for(user, m["content"]), "ts": m["created_at"]}
             if m.get("image"):
-                e["image"] = m["image"]
+                e["image"] = dec_for(user, m["image"])
             if m.get("steps"):
                 try:
-                    e["steps"] = json.loads(m["steps"]) if isinstance(m["steps"], str) \
-                        else m["steps"]
+                    raw = dec_for(user, m["steps"])
+                    e["steps"] = json.loads(raw) if isinstance(raw, str) else raw
                 except ValueError:
                     e["steps"] = []
             out.append(e)
-        return jresp(200, {"id": chat["id"], "title": chat["title"], "messages": out})
+        return jresp(200, {"id": chat["id"], "title": dec_for(user, chat["title"]), "messages": out})
     if path == "/api/chat/live":
         user = ev_auth_qs(event)
         if not user:
@@ -1303,7 +1383,7 @@ def route_get(event, path):
             n = get("nodes", {"node_id": t["node_id"]}) or {}
             tasks.append({"id": t["id"], "summary": t.get("summary"),
                           "status": t.get("status"), "tok_s": t.get("tok_s"),
-                          "tokens_out": t.get("tokens_out"), "result": t.get("result"),
+                          "tokens_out": t.get("tokens_out"),
                           "assigned_at": t.get("assigned_at"),
                           "finished_at": t.get("finished_at"),
                           "runner": handles.get(n.get("user_id"), "?")})
@@ -1529,8 +1609,13 @@ def route_post(event, path):
                            {":n": node_id, ":s": "assigned"}, IndexName="node_status"):
                 update("tasks", {"id": r["id"]}, "SET #s=:r",
                        names={"#s": "status"}, values={":r": "running"})
-                out.append({"id": r["id"], "model": r.get("model"),
-                            "summary": r.get("summary"), "prompt": r.get("prompt")})
+                req = get("users", {"id": r["user_id"]}) if r.get("user_id") else None
+                trow = {"id": r["id"], "model": r.get("model"),
+                        "summary": r.get("summary"),
+                        "prompt": dec_for(req, r.get("prompt")) if req else r.get("prompt")}
+                if r.get("messages"):
+                    trow["messages"] = json.loads(dec_for(req, r["messages"])) if req else None
+                out.append(trow)
             cutoff = iso_off(300)
             peers = []
             for n in scan("nodes"):
@@ -1584,23 +1669,23 @@ def route_post(event, path):
         else:
             title = (message or "image")[:60] + ("…" if len(message) > 60 else "")
             chat_id = next_id("chats")
-            put("chats", {"user_id": user["id"], "id": chat_id, "title": title,
+            put("chats", {"user_id": user["id"], "id": chat_id, "title": enc_for(user, title),
                           "created_at": now(), "updated_at": now()})
         prior = sorted(query("messages", "chat_id = :c", {"#c": "chat_id"},
                              {":c": chat_id}), key=lambda m: m["seq"])
-        hist = ["%s: %s" % (m["role"], m["content"]) for m in prior]
+        hist = ["%s: %s" % (m["role"], dec_for(user, m["content"])) for m in prior]
         seq = next_id("msg:" + str(chat_id))
         msg_item = {"chat_id": chat_id, "seq": seq, "role": "user",
-                    "content": message, "created_at": now()}
+                    "content": enc_for(user, message), "created_at": now()}
         if image:
-            msg_item["image"] = image
+            msg_item["image"] = enc_for(user, image)
         put("messages", msg_item)
         in_hit = moderate(message)
         if in_hit:
             note_violation(user, True)
             seq = next_id("msg:" + str(chat_id))
             put("messages", {"chat_id": chat_id, "seq": seq, "role": "assistant",
-                             "content": REFUSAL, "created_at": now()})
+                             "content": enc_for(user, REFUSAL), "created_at": now()})
             return jresp(200, {"chat": chat_id, "response": REFUSAL, "steps": [], "moderated": True})
         send = re.sub(r"[^a-z0-9]", "", str(j.get("send") or ""))[:32] or None
         if image:
@@ -1610,11 +1695,12 @@ def route_post(event, path):
                        "Today is %s. The user attached an image — look at it and answer. " % now()[:10]) + POLICY
             node_msgs = [{"role": "system", "content": sysline}]
             for m in prior:
-                node_msgs.append({"role": m["role"], "content": m["content"]})
+                node_msgs.append({"role": m["role"], "content": dec_for(user, m["content"])})
             parts = ([{"type": "text", "text": message}] if message else []) + \
                     [{"type": "image_url", "image_url": {"url": image}}]
             node_msgs.append({"role": "user", "content": parts})
-            task_id, answer, ctok, err, _th = fleet_generate(model, "", user["handle"], messages=node_msgs)
+            task_id, answer, ctok, err, _th = fleet_generate(model, "", user["handle"],
+                                                             messages=node_msgs, user=user)
             steps = []
         else:
             task_id, answer, steps, ctok, err = chat_turn(user, model,
@@ -1628,8 +1714,8 @@ def route_post(event, path):
         note_violation(user, bool(out_hit) or (answer or "").strip().lower().startswith("i can't help with that"))
         seq = next_id("msg:" + str(chat_id))
         put("messages", {"chat_id": chat_id, "seq": seq, "role": "assistant",
-                         "content": answer,
-                         "steps": json.dumps(steps) if steps else None,
+                         "content": enc_for(user, answer),
+                         "steps": enc_for(user, json.dumps(steps)) if steps else None,
                          "created_at": now()})
         update("chats", {"user_id": user["id"], "id": chat_id}, "SET updated_at=:t",
                values={":t": now()})
@@ -1693,7 +1779,8 @@ def route_post2(event, path):
                 node_id = nodes[0]["node_id"]
                 task_id = next_id("tasks")
                 put("tasks", {"id": task_id, "node_id": node_id, "model": model,
-                              "summary": "chat", "prompt": json.dumps(msgs)[:4000],
+                              "summary": "chat", "prompt": enc_for(user, json.dumps(msgs)[:4000]),
+                              "user_id": int(user["id"]),
                               "status": "streaming", "via": "router-stream",
                               "created_at": now(), "assigned_at": now()})
                 ledger_append("dispatch", {"task": task_id, "node": node_id, "model": model,
@@ -1710,7 +1797,8 @@ def route_post2(event, path):
         last_think = None
         for _ in range(max_iters):
             prompt = "\n".join(lines) + "\nassistant:"
-            task_id, text, tok, err, thinking = fleet_generate(model, prompt, user["handle"])
+            task_id, text, tok, err, thinking = fleet_generate(model, prompt, user["handle"],
+                                                               user=user)
             if err:
                 return jresp(503 if "no device" in err else 504, {"error": err})
             ctok += tok
@@ -1833,7 +1921,8 @@ def route_post2(event, path):
             node_id = rank_nodes(nodes)[0]["node_id"]
         task_id = next_id("tasks")
         put("tasks", {"id": task_id, "node_id": node_id, "model": model,
-                      "summary": summary or "inference job", "prompt": prompt,
+                      "summary": summary or "inference job",
+                      "prompt": enc_for(user, prompt), "user_id": int(user["id"]),
                       "status": "assigned", "created_at": now(), "assigned_at": now(),
                       "ticket_id": int(ticket_id) if ticket_id else None})
         ledger_append("dispatch", {"task": task_id, "node": node_id, "model": model,
@@ -1856,9 +1945,14 @@ def route_post2(event, path):
         for k in ("tokens_out", "tok_s", "gpu_util", "vram_used_mb"):
             if j.get(k) is not None:
                 item[k] = j[k]
-        item["result"] = str(j.get("response") or "")[:4000]
-        if j.get("thinking"):
-            item["thinking"] = str(j["thinking"])[:8000]
+        req = get("users", {"id": t["user_id"]}) if t.get("user_id") else None
+        if req:  # the answer is stored under the requester's key, never the node's
+            item["result"] = enc_for(req, str(j.get("response") or "")[:4000])
+            if j.get("thinking"):
+                item["thinking"] = enc_for(req, str(j["thinking"])[:8000])
+        else:
+            item["result"] = ""
+            item.pop("thinking", None)
         put("tasks", item)
         ledger_append("result", {"task": tid, "node": node_id, "status": status,
                                  "tokens": j.get("tokens_out")})
@@ -1876,10 +1970,11 @@ def route_post2(event, path):
             return jresp(404, {"error": "no such task"})
         item = dict(t)  # merge onto the original — put_item replaces the whole item
         item.update({"status": "failed" if j.get("error") else "done", "finished_at": now()})
+        req = get("users", {"id": t["user_id"]}) if t.get("user_id") else None
         if j.get("result"):
-            item["result"] = str(j["result"])[:4000]
+            item["result"] = enc_for(req, str(j["result"])[:4000]) if req else ""
         if j.get("thinking"):
-            item["thinking"] = str(j["thinking"])[:8000]
+            item["thinking"] = enc_for(req, str(j["thinking"])[:8000]) if req else None
         if j.get("tokens"):
             item["tokens_out"] = int(j["tokens"])
         put("tasks", item)

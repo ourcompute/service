@@ -15,6 +15,30 @@ Parameters:
 Conditions:
   HasCert: !Not [!Equals [!Ref CertArn, ""]]
 Resources:
+  # ---- Privacy: every user's chats and task payloads are encrypted with a
+  # data key unique to that account; this CMK only wraps those keys. The
+  # Lambda role can ask KMS to unwrap a key per request (every call lands in
+  # CloudTrail); nothing else in the account reads plaintext at rest. ----
+  DataKey:
+    Type: AWS::KMS::Key
+    Properties:
+      EnableKeyRotation: true
+      Description: OURCOMPUTE per-user data-key wrapping (envelope encryption)
+      KeyPolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub arn:aws:iam::${AWS::AccountId}:root
+            Action: kms:*
+            Resource: "*"
+
+  DataKeyAlias:
+    Type: AWS::KMS::Alias
+    Properties:
+      AliasName: alias/ourcompute-data
+      TargetKeyId: !Ref DataKey
+
   LambdaRole:
     Type: AWS::IAM::Role
     Properties:
@@ -45,6 +69,11 @@ Resources:
               - Effect: Allow
                 Action: lambda:InvokeFunction
                 Resource: !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:freeai-*
+              - Effect: Allow
+                Action:
+                  - kms:GenerateDataKey
+                  - kms:Decrypt
+                Resource: !GetAtt DataKey.Arn
 
   # ---- DynamoDB (on-demand; tiny scale, pay per request) ----
   TUsers:

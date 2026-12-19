@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contribute — OURCOMPUTE</title>
+<link rel="canonical" href="https://ourcompute.org/contribute/">
+<meta name="description" content="Bring compute. Any machine counts. Download, install, sign in, and let your machine answer — free AI for all, forever.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="OURCOMPUTE">
+<meta property="og:title" content="Contribute — OURCOMPUTE">
+<meta property="og:description" content="Bring compute. Any machine counts. Download, install, sign in, and let your machine answer — free AI for all, forever.">
+<meta property="og:image" content="https://ourcompute.org/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://ourcompute.org/contribute/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Contribute — OURCOMPUTE">
+<meta name="twitter:description" content="Bring compute. Any machine counts. Download, install, sign in, and let your machine answer — free AI for all, forever.">
+<meta name="twitter:image" content="https://ourcompute.org/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='2' fill='%23000000'/><path d='M8 2l5 2.2v3.1c0 3-2.1 5.4-5 6.7-2.9-1.3-5-3.7-5-6.7V4.2L8 2z' fill='none' stroke='%23ffffff' stroke-width='1.2' stroke-linejoin='round'/></svg>">
+<style>
+  :root{--bg:#000;--ink:#fff;--gray:#999;--dim:#666;--line:#222;--mono:'IBM Plex Mono',ui-monospace,monospace;--sans:'Archivo','Inter',sans-serif;--fill:#111}
+
+  :root[data-theme="light"]{--bg:#faf9f6;--ink:#151515;--gray:#666;--dim:#999;--line:#ddd;--fill:#f0eee9}
+  .tbtn{background:none;border:none;color:var(--dim);font:inherit;font-size:13px;letter-spacing:.12em;text-transform:uppercase;padding:5px 10px;cursor:pointer}.tbtn::after{content:"☀"}[data-theme="dark"] .tbtn::after{content:"☾"}
+  .tbtn:hover{color:var(--ink)}
+  *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink)}
+  body{font-family:var(--mono);font-size:14px;line-height:1.7;padding:0 24px 80px}
+  .wrap{max-width:680px;margin:0 auto}
+  header{display:flex;justify-content:space-between;align-items:center;padding:22px 0;border-bottom:1px solid var(--line);margin-bottom:40px}
+  .wm a{color:var(--ink);text-decoration:none;font-size:12px;letter-spacing:.22em;text-transform:uppercase;font-weight:600}
+  .acts a{color:var(--dim);text-decoration:none;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+  .acts a:hover,.acts a.on{color:var(--ink)}
+  .marker{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);margin:0 0 22px}
+  .marker::before{content:"◆ ";color:var(--gray)}
+  .creed{margin:0 0 60px}
+  .creed p{margin:0 0 10px;color:var(--gray)}
+  .creed p.hi{color:var(--ink);font-family:var(--sans);font-weight:500;font-size:16px;margin-top:18px}
+  .dlgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:0 0 20px}
+  .dlbtn{display:block;border:1px solid var(--line);padding:18px 20px;text-decoration:none;color:var(--ink);transition:border-color .15s}
+  .dlbtn:hover{border-color:var(--ink)}
+  .dlbtn b{display:block;font-family:var(--sans);font-weight:500;font-size:15px;letter-spacing:-.01em}
+  .dlbtn span{display:block;margin-top:4px;font-size:11px;color:var(--dim);letter-spacing:.08em}
+  .cmd{display:flex;align-items:center;gap:12px;border:1px solid var(--line);padding:12px 14px;margin:0 0 10px}
+  .cmd code{flex:1;font-size:12px;color:var(--ink);word-break:break-all}
+  .cmd button{background:none;border:1px solid var(--line);color:var(--dim);font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;padding:5px 10px;cursor:pointer;white-space:nowrap}
+  .cmd button:hover{color:var(--ink)}
+  .note{color:var(--dim);font-size:11px;margin-top:22px;line-height:1.6}
+  .note a{color:var(--gray)}
+  p.body{margin:0 0 26px}
+</style></head><body><div class="wrap">
+<header>
+  <div class="wm"><a href="/">OURCOMPUTE</a></div>
+  <div class="acts"><a href="/chat/">chat</a> &nbsp;·&nbsp; <a href="/contribute/" class="on">contribute</a> &nbsp;·&nbsp; <a href="/account/">account</a> <button class="tbtn" onclick="ttheme()" aria-label="toggle theme"></button></div>
+</header>
+
+<p class="marker">The Mission</p>
+<div class="creed">
+  <p><b>Free AI for all. Forever.</b> No subscriptions.</p>
+  <p><b>No new data centers.</b> Community-driven AI exceeds all current and planned data center output for the next 5 years.</p>
+  <p><b>Discourage new model development.</b> The current models meet our needs. We don't need to keep going.</p>
+</div>
+
+<p class="marker">Contribute</p>
+<p class="body">Bring compute. Any machine counts. One line, and the walkthrough signs you in, asks which devices to contribute and how much RAM to give, sets up the best fit for each one, and installs the service. No fine print.</p>
+<p class="os" style="margin:0 0 8px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)">macOS + Linux</p>
+<div class="cmd"><code>curl -fsSL https://ourcompute.org/install.sh | sh</code><button onclick="cp(this)">copy</button></div>
+<p class="os" style="margin:16px 0 8px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)">Windows</p>
+<div class="cmd"><code>irm https://ourcompute.org/install.ps1 | iex</code><button onclick="cp(this)">copy</button></div>
+<p class="marker">The Code</p>
+<p class="body">Both halves of the network are open source, MIT licensed. Fork it, fix it, send it back.</p>
+<div class="dlgrid" style="margin-top:20px">
+  <a class="dlbtn" href="https://github.com/ourcompute/clients" target="_blank" rel="noopener"><b>ourcompute/clients</b><span>the node software — runs on your machine, answers tasks for the network</span></a>
+  <a class="dlbtn" href="https://github.com/ourcompute/service" target="_blank" rel="noopener"><b>ourcompute/service</b><span>the cloud side — the site, the coordination backend, the relay, the deploy stack</span></a>
+</div>
+<p class="note">No CLA, no paperwork. A pull request is a gift; we'll take it.</p>
+</div>
+<script>
+(function(){var t=localStorage.getItem('ourcompute_theme')||'light';document.documentElement.setAttribute('data-theme',t)})();
+function ttheme(){var t=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';document.documentElement.setAttribute('data-theme',t);localStorage.setItem('ourcompute_theme',t)}
+function cp(b){var t=b.parentElement.querySelector('code').textContent;function done(){b.textContent='copied';setTimeout(function(){b.textContent='copy'},1200)}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done)}else{var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);done()}}
+</script>
+</body></html>

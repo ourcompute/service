@@ -1,0 +1,476 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: OURCOMPUTE cloud — CloudFront+S3 site, API Gateway + Lambda coordination, DynamoDB data. Inference stays on the fleet.
+Parameters:
+  SiteBucket:
+    Type: String
+    Description: S3 bucket (created by deploy.sh) holding the site + lambda zips
+  OauthRedirectBase:
+    Type: String
+    Default: ""
+    Description: Public base URL for OAuth callbacks (set post-deploy to the CloudFront domain)
+  CertArn:
+    Type: String
+    Default: ""
+    Description: ACM cert (us-east-1) for ourcompute.org + www + api; empty = CloudFront default cert
+Conditions:
+  HasCert: !Not [!Equals [!Ref CertArn, ""]]
+Resources:
+  LambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: freeai-data
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:Scan
+                Resource:
+                  - !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/freeai-*
+                  - !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/freeai-*/index/*
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:freeai-*
+
+  # ---- DynamoDB (on-demand; tiny scale, pay per request) ----
+  TUsers:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: freeai-users
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: id, AttributeType: N }
+        - { AttributeName: handle, AttributeType: S }
+        - { AttributeName: provider, AttributeType: S }
+        - { AttributeName: provider_id, AttributeType: S }
+      KeySchema: [ { AttributeName: id, KeyType: HASH } ]
+      GlobalSecondaryIndexes:
+        - IndexName: handle_idx
+          KeySchema: [ { AttributeName: handle, KeyType: HASH } ]
+          Projection: { ProjectionType: ALL }
+        - IndexName: provider_idx
+          KeySchema:
+            - { AttributeName: provider, KeyType: HASH }
+            - { AttributeName: provider_id, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+  TLive:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: freeai-live
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: send, AttributeType: S }
+      KeySchema: [ { AttributeName: send, KeyType: HASH } ]
+  TTokens:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: freeai-tokens
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: token, AttributeType: S }
+        - { AttributeName: user_id, AttributeType: N }
+      KeySchema: [ { AttributeName: token, KeyType: HASH } ]
+      GlobalSecondaryIndexes:
+        - IndexName: user_idx
+          KeySchema: [ { AttributeName: user_id, KeyType: HASH } ]
+          Projection: { ProjectionType: ALL }
+  TKeys:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: freeai-keys
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: key, AttributeType: S }
+        - { AttributeName: user_id, AttributeType: N }
+      KeySchema: [ { AttributeName: key, KeyType: HASH } ]
+      GlobalSecondaryIndexes:
+        - IndexName: user_idx
+          KeySchema: [ { AttributeName: user_id, KeyType: HASH } ]
+          Projection: { ProjectionType: ALL }
+  TNodes:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: freeai-nodes
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: node_id, AttributeType: S }
+        - { AttributeName: user_id, AttributeType: N }
+      KeySchema: [ { AttributeName: node_id, KeyType: HASH } ]
+      GlobalSecondaryIndexes:
+        - IndexName: user_idx
+          KeySchema: [ { AttributeName: user_id, KeyType: HASH } ]
+          Projection: { ProjectionType: ALL }
+  TDevices:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: freeai-devices
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: node_id, AttributeType: S }
+        - { AttributeName: name, AttributeType: S }
+        - { AttributeName: user_id, AttributeType: N }
+      KeySchema:
+        - { AttributeName: node_id, KeyType: HASH }
+        - { AttributeName: name, KeyType: RANGE }
+      GlobalSecondaryIndexes:
+        - IndexName: user_idx
+          KeySchema:
+            - { AttributeName: user_id, KeyType: HASH }
+            - { AttributeName: node_id, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+  TTasks:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: freeai-tasks
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: id, AttributeType: N }
+        - { AttributeName: node_id, AttributeType: S }
+        - { AttributeName: status, AttributeType: S }
+      KeySchema: [ { AttributeName: id, KeyType: HASH } ]
+      GlobalSecondaryIndexes:
+        - IndexName: node_status
+          KeySchema:
+            - { AttributeName: node_id, KeyType: HASH }
+            - { AttributeName: status, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+  TUsage:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: freeai-usage
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: user_id, AttributeType: N }
+        - { AttributeName: ts, AttributeType: S }
+      KeySchema:
+        - { AttributeName: user_id, KeyType: HASH }
+        - { AttributeName: ts, KeyType: RANGE }
+  TChats:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: freeai-chats
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: user_id, AttributeType: N }
+        - { AttributeName: id, AttributeType: N }
+      KeySchema:
+        - { AttributeName: user_id, KeyType: HASH }
+        - { AttributeName: id, KeyType: RANGE }
+  TMessages:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: freeai-messages
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: chat_id, AttributeType: N }
+        - { AttributeName: seq, AttributeType: N }
+      KeySchema:
+        - { AttributeName: chat_id, KeyType: HASH }
+        - { AttributeName: seq, KeyType: RANGE }
+  TIdeas:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: freeai-ideas
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [ { AttributeName: id, AttributeType: N } ]
+      KeySchema: [ { AttributeName: id, KeyType: HASH } ]
+  TVotes:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: freeai-votes
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: idea_id, AttributeType: N }
+        - { AttributeName: user_id, AttributeType: N }
+      KeySchema:
+        - { AttributeName: idea_id, KeyType: HASH }
+        - { AttributeName: user_id, KeyType: RANGE }
+      GlobalSecondaryIndexes:
+        - IndexName: user_idx
+          KeySchema: [ { AttributeName: user_id, KeyType: HASH } ]
+          Projection: { ProjectionType: ALL }
+  TComments:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: freeai-comments
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: idea_id, AttributeType: N }
+        - { AttributeName: id, AttributeType: N }
+      KeySchema:
+        - { AttributeName: idea_id, KeyType: HASH }
+        - { AttributeName: id, KeyType: RANGE }
+  TLedger:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: freeai-ledger
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: entity, AttributeType: S }
+        - { AttributeName: id, AttributeType: N }
+      KeySchema:
+        - { AttributeName: entity, KeyType: HASH }
+        - { AttributeName: id, KeyType: RANGE }
+  TCounters:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: freeai-counters
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [ { AttributeName: name, AttributeType: S } ]
+      KeySchema: [ { AttributeName: name, KeyType: HASH } ]
+  TTrials:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: freeai-trials
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [ { AttributeName: ip, AttributeType: S } ]
+      KeySchema: [ { AttributeName: ip, KeyType: HASH } ]
+  TPow:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: freeai-pow
+      BillingMode: PAY_PER_REQUEST
+      TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
+      AttributeDefinitions: [ { AttributeName: challenge, AttributeType: S } ]
+      KeySchema: [ { AttributeName: challenge, KeyType: HASH } ]
+  TOauthState:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: freeai-oauth_state
+      BillingMode: PAY_PER_REQUEST
+      TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
+      AttributeDefinitions: [ { AttributeName: state, AttributeType: S } ]
+      KeySchema: [ { AttributeName: state, KeyType: HASH } ]
+  TRatelimit:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: freeai-ratelimit
+      BillingMode: PAY_PER_REQUEST
+      TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
+      AttributeDefinitions: [ { AttributeName: ip, AttributeType: S } ]
+      KeySchema: [ { AttributeName: ip, KeyType: HASH } ]
+  TLeader:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: freeai-leader
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [ { AttributeName: id, AttributeType: N } ]
+      KeySchema: [ { AttributeName: id, KeyType: HASH } ]
+
+  # ---- Compute ----
+  ApiFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: freeai-api
+      Runtime: python3.13
+      Handler: app.lambda_handler
+      Role: !GetAtt LambdaRole.Arn
+      Timeout: 900
+      MemorySize: 256
+      Architectures: [ x86_64 ]
+      Environment:
+        Variables:
+          TABLE_PREFIX: freeai-
+          OAUTH_REDIRECT_BASE: !Ref OauthRedirectBase
+      Code:
+        S3Bucket: !Ref SiteBucket
+        S3Key: deploy/app.zip
+  StreamFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: freeai-stream
+      Runtime: nodejs22.x
+      Handler: stream.handler
+      Role: !GetAtt LambdaRole.Arn
+      Timeout: 900
+      MemorySize: 256
+      Architectures: [ x86_64 ]
+      Environment:
+        Variables:
+          TARGET_FUNCTION: !Ref ApiFunction
+      Code:
+        S3Bucket: !Ref SiteBucket
+        S3Key: deploy/stream.zip
+  StreamUrl:
+    Type: AWS::Lambda::Url
+    Properties:
+      TargetFunctionArn: !GetAtt StreamFunction.Arn
+      AuthType: NONE
+      InvokeMode: RESPONSE_STREAM
+      Cors:
+        AllowOrigins: [ "*" ]
+        AllowMethods: [ "*" ]
+        AllowHeaders: [ "*" ]
+  StreamUrlPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunctionUrl
+      FunctionName: !Ref StreamFunction
+      FunctionUrlAuthType: NONE
+      Principal: "*"
+
+  # ---- API Gateway (HTTP API) — the routing layer for coordination ----
+  HttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: freeai-api
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins: [ "*" ]
+        AllowMethods: [ GET, POST, OPTIONS ]
+        AllowHeaders: [ "*" ]
+  HttpApiIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref HttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${ApiFunction}
+      PayloadFormatVersion: "2.0"
+  ApiInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref ApiFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${HttpApi}/*
+  HttpApiRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: "$default"
+      Target: !Join [ "/", [ "integrations", !Ref HttpApiIntegration ] ]
+  HttpApiStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref HttpApi
+      StageName: $default
+      AutoDeploy: true
+
+  # ---- Static site: S3 + CloudFront ----
+  BucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref SiteBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: cloudfront.amazonaws.com }
+            Action: s3:GetObject
+            Resource: !Sub arn:aws:s3:::${SiteBucket}/*
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub arn:cloudfront::${AWS::AccountId}:distribution/${Distribution}
+
+  IndexFunction:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: freeai-index
+      AutoPublish: true
+      FunctionConfig:
+        Comment: serve directory index.html, redirect legacy /free.ai/ prefix
+        Runtime: cloudfront-js-2.0
+      FunctionCode: |
+        function handler(event) {
+          var uri = event.request.uri;
+          if (uri === "/free.ai" || uri === "/free.ai/") {
+            return { statusCode: 301, statusDescription: "Moved Permanently",
+                     headers: { location: { value: "/" } } };
+          }
+          if (uri.indexOf("/free.ai/") === 0) {
+            return { statusCode: 301, statusDescription: "Moved Permanently",
+                     headers: { location: { value: uri.substring(8) } } };
+          }
+          if (uri.charAt(uri.length - 1) === "/") {
+            event.request.uri = uri + "index.html";
+          }
+          return event.request;
+        }
+
+  StreamInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref StreamFunction
+      Principal: "*"
+
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        PriceClass: PriceClass_All
+        DefaultRootObject: index.html
+        Aliases: !If [ HasCert, [ "ourcompute.org", "www.ourcompute.org", "api.ourcompute.org" ], !Ref AWS::NoValue ]
+        ViewerCertificate: !If [ HasCert, { AcmCertificateArn: !Ref CertArn, SslSupportMethod: sni-only, MinimumProtocolVersion: TLSv1.2_2021 }, !Ref AWS::NoValue ]
+        Origins:
+          - Id: S3
+            DomainName: !Sub ${SiteBucket}.s3.${AWS::Region}.amazonaws.com
+            OriginAccessControlId: !Ref Oac
+            S3OriginConfig:
+              OriginAccessIdentity: ""
+          - Id: ApiGW
+            DomainName: !Sub ${HttpApi}.execute-api.${AWS::Region}.amazonaws.com
+            CustomOriginConfig:
+              OriginProtocolPolicy: https-only
+          - Id: FURL
+            DomainName: !Select [ 2, !Split [ "/", !GetAtt StreamUrl.FunctionUrl ] ]
+            CustomOriginConfig:
+              OriginProtocolPolicy: https-only
+        CacheBehaviors:
+          - PathPattern: /api/chat
+            TargetOriginId: FURL
+            ViewerProtocolPolicy: redirect-to-https
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            AllowedMethods: [ GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE ]
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac  # Managed-AllViewerExceptHostHeader — API GW routes on Host, so CloudFront must send its own domain to origin
+          - PathPattern: /v1/*
+            TargetOriginId: FURL
+            ViewerProtocolPolicy: redirect-to-https
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            AllowedMethods: [ GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE ]
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac  # Managed-AllViewerExceptHostHeader — API GW routes on Host, so CloudFront must send its own domain to origin
+          - PathPattern: /api/*
+            TargetOriginId: ApiGW
+            ViewerProtocolPolicy: redirect-to-https
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            AllowedMethods: [ GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE ]
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac  # Managed-AllViewerExceptHostHeader — API GW routes on Host, so CloudFront must send its own domain to origin
+        DefaultCacheBehavior:
+          TargetOriginId: S3
+          ViewerProtocolPolicy: redirect-to-https
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          FunctionAssociations:
+            - EventType: viewer-request
+              FunctionARN: !GetAtt IndexFunction.FunctionARN
+
+  Oac:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: freeai-oac
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+Outputs:
+  DistributionDomain:
+    Value: !GetAtt Distribution.DomainName
+  ApiEndpoint:
+    Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com
+  StreamUrl:
+    Value: !GetAtt StreamUrl.FunctionUrl

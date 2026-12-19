@@ -1,0 +1,10 @@
+{
+  "google": {
+    "id": "GOOGLE_OAUTH_CLIENT_ID.apps.googleusercontent.com",
+    "secret": "GOOGLE_OAUTH_CLIENT_SECRET"
+  },
+  "github": {
+    "id": "GITHUB_OAUTH_CLIENT_ID",
+    "secret": "GITHUB_OAUTH_CLIENT_SECRET"
+  }
+}

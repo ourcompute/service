@@ -1,0 +1,34 @@
+#!/bin/sh
+# OURCOMPUTE mail helper — SES send + S3 inbox reader.
+#   mail send <to> <subject> [body]     send from support@ourcompute.org
+#   mail inbox                          list received mail
+#   mail read <key|latest>              print a received message
+#   mail reply <key|latest> <subject>   reply to a received message
+# Receiving: SES receipt rule "ourcompute" -> s3://ourcompute-mail (any address @ourcompute.org).
+set -eu
+R=us-east-1
+B=ourcompute-mail
+FROM="support@ourcompute.org"
+CMD="${1:-inbox}"; shift || true
+case "$CMD" in
+  send)
+    TO="$1"; SUBJECT="$2"; BODY="${3:-}"
+    printf 'From: OURCOMPUTE <%s>\nTo: %s\nSubject: %s\n\n%s\n' "$FROM" "$TO" "$SUBJECT" "$BODY" > /tmp/ocmail.$$.eml
+    aws ses send-raw-email --region "$R" --source "$FROM" --destination "$TO" --raw-message "fileb:///tmp/ocmail.$$.eml"
+    rm -f /tmp/ocmail.$$.eml ;;
+  inbox)
+    aws s3 ls "s3://$B/" --region "$R" ;;
+  read)
+    KEY="${1:-latest}"; [ "$KEY" = latest ] && KEY=$(aws s3 ls "s3://$B/" --region "$R" | grep -v SETUP | sort | tail -1 | awk '{print $4}')
+    aws s3 cp "s3://$B/$KEY" - --region "$R" ;;
+  reply)
+    KEY="$1"; SUBJECT="${2:-Re: message}"; [ "$KEY" = latest ] && KEY=$(aws s3 ls "s3://$B/" --region "$R" | grep -v SETUP | sort | tail -1 | awk '{print $4}')
+    TO=$(aws s3 cp "s3://$B/$KEY" - --region "$R" | grep -i '^From:' | head -1 | sed 's/^[Ff]rom: *//')
+    [ "$TO" = "$FROM" ] && { echo "refusing to reply to ourselves ($TO)" >&2; exit 1; }
+    shift 2 2>/dev/null || true
+    printf 'From: OURCOMPUTE <%s>\nTo: %s\nSubject: %s\n\n' "$FROM" "$TO" "$SUBJECT" > /tmp/ocmail.$$.eml
+    cat >> /tmp/ocmail.$$.eml || true
+    aws ses send-raw-email --region "$R" --source "$FROM" --destination "$TO" --raw-message "fileb:///tmp/ocmail.$$.eml"
+    rm -f /tmp/ocmail.$$.eml ;;
+  *) echo "usage: mail send|inbox|read|reply ..." >&2; exit 2 ;;
+esac

@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OURCOMPUTE — free AI for all. forever.</title>
+<meta name="description" content="A community of compute owners, formed to hold the line on AI progress. Millions of small machines, pointed at one decision: discourage AI development by offering it for free, for everyone.">
+<link rel="canonical" href="https://ourcompute.org/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="OURCOMPUTE">
+<meta property="og:title" content="OURCOMPUTE — free AI for all. forever.">
+<meta property="og:description" content="A community of compute owners, formed to hold the line on AI progress. Millions of small machines, pointed at one decision: discourage AI development by offering it for free, for everyone.">
+<meta property="og:image" content="https://ourcompute.org/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="OURCOMPUTE — Free AI for all. Forever. No subscriptions. No new data centers. Discourage new model development.">
+<meta property="og:url" content="https://ourcompute.org/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="OURCOMPUTE — free AI for all. forever.">
+<meta name="twitter:description" content="A community of compute owners, formed to hold the line on AI progress. Millions of small machines, pointed at one decision: discourage AI development by offering it for free, for everyone.">
+<meta name="twitter:image" content="https://ourcompute.org/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='2' fill='%23000000'/><path d='M8 2l5 2.2v3.1c0 3-2.1 5.4-5 6.7-2.9-1.3-5-3.7-5-6.7V4.2L8 2z' fill='none' stroke='%23ffffff' stroke-width='1.2' stroke-linejoin='round'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#000;--ink:#fff;--gray:#999;--dim:#666;--line:#222;--mono:'IBM Plex Mono',ui-monospace,monospace;--sans:'Archivo','Inter',sans-serif;--fill:#111}
+
+  :root[data-theme="light"]{--bg:#faf9f6;--ink:#151515;--gray:#666;--dim:#999;--line:#ddd;--fill:#f0eee9}
+  .tbtn{background:none;border:none;color:var(--dim);font:inherit;font-size:13px;letter-spacing:.12em;text-transform:uppercase;padding:5px 10px;cursor:pointer}.tbtn::after{content:"☀"}[data-theme="dark"] .tbtn::after{content:"☾"}
+  .tbtn:hover{color:var(--ink)}
+  *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink)}
+  body{font-family:var(--mono);font-size:14px;line-height:1.7}
+  .wrap{max-width:760px;margin:0 auto;padding:0 24px}
+  a{color:var(--ink)}
+  .statusbar{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);padding:22px 0;border-bottom:1px solid var(--line)}
+  .statusbar .on{color:var(--ink)}
+  .hero{padding:80px 0 20px}
+  h1{font-family:var(--sans);font-weight:500;font-size:clamp(2.4rem,7vw,3.6rem);line-height:1.15;letter-spacing:-.02em;margin:0 0 14px}
+  .subhead{font-size:12px;letter-spacing:.26em;text-transform:uppercase;color:var(--dim);margin:0 0 26px}
+  .tagline{color:var(--gray);font-size:14px;max-width:58ch;margin:0}
+  section{padding:64px 0;border-top:1px solid var(--line)}
+  .marker{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--gray);margin:0 0 30px}
+  .marker::before{content:"◈ ";color:var(--dim)}
+  .creed p{margin:0 0 12px;font-size:14px;color:var(--gray)}
+  .creed p.hi{color:var(--ink);font-weight:500}
+  .star{margin:0;display:grid;gap:0}
+  .star .row{display:flex;gap:20px;padding:15px 0;border-bottom:1px solid var(--line);align-items:baseline}
+  .star .row:first-child{border-top:1px solid var(--line)}
+  .star .n{color:var(--dim);flex:none;font-size:12px}
+  .star .t strong{font-weight:500;color:var(--ink)}
+  .star .t{color:var(--gray)}
+  .qa .row{padding:18px 0;border-bottom:1px solid var(--line)}
+  .qa .row:first-child{border-top:1px solid var(--line)}
+  .qa .q{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--gray);margin:0 0 8px}
+  .qa .a{margin:0;font-size:14px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}
+  @media(max-width:640px){.grid2{grid-template-columns:1fr}}
+  .cell{padding:22px 0;border-bottom:1px solid var(--line)}
+  .cell h3{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--gray);margin:0 0 10px;font-weight:500}
+  .cell p{margin:0;font-size:13px;color:#ccc}
+  .bar-row{display:grid;grid-template-columns:190px 1fr 84px;gap:14px;align-items:center;font-size:12px;margin:0 0 12px}
+  .bar-row .lbl{color:var(--gray);text-align:right;letter-spacing:.04em}
+  .bar-row .val{color:var(--ink)}
+  .bar-track{background:var(--fill);height:12px}
+  .bar{height:100%;background:var(--dim)}
+  .bar.people{background:var(--ink)}
+  .bar.coalition{background:var(--ink);outline:1px dashed var(--ink);outline-offset:2px}
+  .bar-row.hl .lbl,.bar-row.hl .val{color:var(--ink);font-weight:500}
+  .note{color:var(--dim);font-size:11px;margin-top:22px;line-height:1.6}
+  .punch{font-family:var(--sans);font-weight:500;font-size:clamp(1.2rem,3vw,1.6rem);line-height:1.4;margin:36px 0 0;letter-spacing:-.01em}
+  .dlgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:0 0 20px}
+  .dlbtn{display:block;border:1px solid var(--line);padding:18px 20px;text-decoration:none;color:var(--ink);transition:border-color .15s}
+.cmd{display:flex;align-items:center;gap:12px;border:1px solid var(--line);padding:12px 14px;margin:0 0 10px}
+.cmd code{flex:1;font-size:12px;color:var(--ink);word-break:break-all}
+.cmd button{background:none;border:1px solid var(--line);color:var(--dim);font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;padding:5px 10px;cursor:pointer;white-space:nowrap}
+.cmd button:hover{color:var(--ink)}
+  .bigcta{display:inline-block;background:var(--fill);color:var(--ink);border:1px solid var(--line);padding:24px 48px;text-decoration:none;transition:border-color .15s}
+  .bigcta:hover{border-color:var(--gray)}
+  .bigcta b{display:block;font-family:var(--sans);font-weight:600;font-size:18px;letter-spacing:.04em}
+  .bigcta span{display:block;margin-top:6px;font-size:11px;color:var(--dim);letter-spacing:.16em}
+
+  .dlbtn:hover{border-color:var(--ink)}
+  .dlbtn b{display:block;font-family:var(--sans);font-weight:500;font-size:15px;letter-spacing:-.01em}
+  .dlbtn span{display:block;margin-top:4px;font-size:11px;color:var(--dim);letter-spacing:.08em}
+  .client-row{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap;border:1px solid var(--line);padding:26px}
+  .client-row .name{font-size:13px;margin:0 0 6px}
+  .client-row .os{color:var(--gray);font-size:12px;margin:0}
+  .state{font-size:12px;letter-spacing:.18em;text-transform:uppercase;margin:0 0 10px;text-align:right}
+  .state.on{color:var(--ink)}.state.off{color:var(--dim)}
+  .switch{--w:88px;--h:42px;position:relative;width:var(--w);height:var(--h);border:1px solid var(--ink);background:var(--bg);cursor:pointer;flex:none;margin-left:auto}
+  .switch::after{content:"";position:absolute;top:5px;left:5px;width:calc(var(--h) - 12px);height:calc(var(--h) - 12px);background:#444;transition:transform .2s,background .2s}
+  .switch[aria-checked="true"]{background:var(--ink)}
+  .switch[aria-checked="true"]::after{transform:translateX(calc(var(--w) - var(--h)));background:var(--bg)}
+  .white{background:var(--ink);color:var(--bg)}
+  .white .marker{color:var(--dim)}.white .marker::before{color:var(--gray)}
+  .white a{color:var(--bg)}
+  form{display:grid;gap:14px;max-width:420px}
+  label{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+  input,select{background:var(--ink);border:1px solid #ccc;color:var(--bg);font:inherit;font-size:14px;padding:11px 12px;width:100%}
+  input:focus,select:focus{outline:1px solid var(--bg)}
+  .btn{display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;padding:13px 26px;text-decoration:none;cursor:pointer;border:1px solid var(--ink);background:transparent;color:var(--ink)}
+  .btn:hover{background:var(--ink);color:var(--bg)}
+  .white .btn{border-color:var(--bg);color:var(--bg)}
+  .white .btn:hover{background:var(--bg);color:var(--ink)}
+  .ok{display:none;margin-top:16px;padding:14px;border:1px solid var(--line);color:var(--bg);font-size:13px;white-space:pre-wrap;background:#f4f4f4}
+  ul.plain{margin:0;padding-left:22px;font-size:13px}ul.plain li{margin:0 0 10px}
+  footer{border-top:1px solid var(--line);padding:26px 0 60px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="statusbar">
+    <span class="on"><a href="/" style="color:var(--ink);text-decoration:none;font-weight:600">OURCOMPUTE</a></span>
+    <span class="on"><a href="chat/" style="color:var(--ink);text-decoration:none">chat</a> · <a href="contribute/" style="color:var(--ink);text-decoration:none">contribute</a> · <a href="account/" style="color:var(--ink);text-decoration:none">account</a> <button class="tbtn" onclick="ttheme()" aria-label="toggle theme"></button></span>
+  </div>
+
+  <div class="hero">
+    <h1>OURCOMPUTE.ORG</h1>
+    <p class="subhead">the people's compute network</p>
+    <p class="tagline">A community of compute owners, formed to hold the line on AI progress.
+    Millions of small machines, pointed at one decision: <strong>discourage AI development by offering it for free, for everyone.</strong></p>
+  </div>
+
+  <section id="freechat">
+    <p class="marker">Free AI for All</p>
+    <p style="margin:0"><a class="bigcta" href="chat/"><b>NEW CHAT</b><span>FREE · RUN BY THE PEOPLE</span></a></p>
+  </section>
+
+  <section id="northstar">
+    <p class="marker">The Mission</p>
+    <div class="star">
+      <div class="row"><span class="n">01</span><span class="t"><strong>Free AI for all. Forever.</strong> No subscriptions.</span></div>
+      <div class="row"><span class="n">02</span><span class="t"><strong>No new data centers.</strong> Community-driven AI exceeds all current and planned data center output for the next 5 years.</span></div>
+      <div class="row"><span class="n">03</span><span class="t"><strong>Discourage new model development.</strong> The current models meet our needs. We don't need to keep going.</span></div>
+    </div>
+  </section>
+
+  <section id="points">
+    <p class="marker">Q&amp;A</p>
+    <div class="qa">
+      <div class="row"><p class="q">Why does this need to exist?</p><p class="a">Three CEOs do not get to decide our fate. The AI leaders are already deciding what the next ten years look like — for everyone — and nobody voted them in.</p></div>
+      <div class="row"><p class="q">What about the regulators? Congress?</p><p class="a">Congress is not doing anything. Regulation has made no progress. It's time we stand up and actually do something. This is an opportunity for people to use their voice with data that matters.</p></div>
+      <div class="row"><p class="q">Why are we using AI to slow AI?</p><p class="a">AI today is already what it is and where it is — we can't undo that. But we can discourage more progress. And the tools already in our own homes are the most leverage the people have ever had.</p></div>
+      <div class="row"><p class="q">What do I actually get out of this?</p><p class="a">You — the person who signs up — are using your voice. Not a comment section: real, measurable compute power. An actual, measurable contribution toward something you believe in. This is progress you can point at.</p></div>
+      <div class="row"><p class="q">Do I need to bring compute to use the service?</p><p class="a">No! We encourage users who don't have compute to offer — that's the whole point of this existing: to offer AI as a free service for others.</p></div>
+      <div class="row"><p class="q">Why now?</p><p class="a">The people in total own more compute than any planned data center output. We are stronger together.</p></div>
+      <div class="row"><p class="q">How much of this was built itself using frontier models?</p><p class="a">0 percent. OURCOMPUTE runs and was built entirely from free-use open-weight models.</p></div>
+      <div class="row"><p class="q">If OURCOMPUTE encourages the use of open-weight models, doesn't that invite bad actors?</p><p class="a">We do use open-weight models — but only the vanilla releases made publicly available by their creators, and we're selective about which ones we run. And because every request passes through our servers, we can apply the same kind of guardrails and safety checks the frontier labs do.</p></div>
+    </div>
+  </section>
+  <section id="numbers">
+    <p class="marker">The Numbers</p>
+    <div class="bar-row hl"><span class="lbl">THE PEOPLE</span><div class="bar-track"><div class="bar people" style="width:100%"></div></div><span class="val">~4,000 EF</span></div>
+    <div class="bar-row"><span class="lbl">All labs combined</span><div class="bar-track"><div class="bar" style="width:33%"></div></div><span class="val">~1,300 EF</span></div>
+    <div class="bar-row"><span class="lbl">Anthropic</span><div class="bar-track"><div class="bar" style="width:7.5%"></div></div><span class="val">~300 EF</span></div>
+    <div class="bar-row"><span class="lbl">OpenAI</span><div class="bar-track"><div class="bar" style="width:7.5%"></div></div><span class="val">~300 EF</span></div>
+    <div class="bar-row"><span class="lbl">Google</span><div class="bar-track"><div class="bar" style="width:6.2%"></div></div><span class="val">~250 EF</span></div>
+    <div class="bar-row"><span class="lbl">Meta</span><div class="bar-track"><div class="bar" style="width:6.2%"></div></div><span class="val">~250 EF</span></div>
+    <div class="bar-row"><span class="lbl">xAI</span><div class="bar-track"><div class="bar" style="width:5%"></div></div><span class="val">~200 EF</span></div>
+    <div class="bar-row hl"><span class="lbl">OURCOMPUTE AT 10%</span><div class="bar-track"><div class="bar coalition" style="width:10%"></div></div><span class="val">~400 EF</span></div>
+    <div class="bar-row hl"><span class="lbl">OURCOMPUTE AT 1%</span><div class="bar-track"><div class="bar coalition" style="width:1.2%"></div></div><span class="val">~40 EF</span></div>
+    <p class="note">Rough estimates.</p>
+    <p class="punch">At 10% membership, OURCOMPUTE out-computes any single lab.<br>At full strength, the people are three times the entire cloud.</p>
+  </section>
+
+  <section id="help">
+    <p class="marker">How You Can Help</p>
+    <ul class="plain">
+      <li><strong>Bring compute.</strong> Any machine counts.</li>
+      <li><strong>Join the community.</strong> Let your machine answer. Help others use AI for free, without depending on the labs.</li>
+      <li><strong>Tell a friend.</strong> Tell one person why the frontier should wait.</li>
+    </ul>
+  </section>
+
+  <section id="client">
+    <p class="marker">The Client</p>
+    <p style="margin:0 0 24px;font-size:14px">One line. It walks you through sign-in, which devices to contribute, and how much RAM to give — then sets up the best fit for each one and installs the service. No fine print.</p>
+    <p class="os" style="margin:0 0 8px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)">macOS + Linux</p>
+    <div class="cmd"><code>curl -fsSL https://ourcompute.org/install.sh | sh</code><button onclick="cp(this)">copy</button></div>
+    <p class="os" style="margin:16px 0 8px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)">Windows</p>
+    <div class="cmd"><code>irm https://ourcompute.org/install.ps1 | iex</code><button onclick="cp(this)">copy</button></div>
+  </section>
+
+  <section id="promise">
+    <p class="marker">The Promise</p>
+    <ul class="plain">
+      <li>Your node runs two commands and nothing else: <strong>pull the model, answer the prompt</strong>. The coordinator assigns work — it can't run code on your machine.</li>
+      <li>Your traffic leaves through <strong>your own tunnel</strong>. OURCOMPUTE never sees your IP.</li>
+      <li>Your keys stay on your machine. We never see them, and we never ask.</li>
+      <li><strong>Proof (planned):</strong> open-source client, reproducible builds, and a public audit of exactly what a node does when it says yes.</li>
+    </ul>
+  </section>
+</div>
+
+<div class="white"><div class="wrap" style="padding-top:70px;padding-bottom:80px" id="signup">
+  <p class="marker">Sign Up</p>
+  <form id="signup-form">
+    <div><label for="handle">Handle</label><input id="handle" placeholder="anon" autocomplete="off"></div>
+    <div><label for="pass">Passphrase</label><input id="pass" type="password" placeholder="min 8 chars" autocomplete="new-password"></div>
+    <div style="position:absolute;left:-9999px" aria-hidden="true"><label for="website">Website</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+    <div style="padding-top:6px"><label style="display:flex;gap:10px;align-items:center;cursor:pointer;text-transform:none;letter-spacing:0"><input type="checkbox" id="tos" style="width:auto;accent-color:currentColor"><span>I agree to the <a href="/terms/">Terms of Service</a> and <a href="/privacy/">Privacy Policy</a></span></label></div>
+    <div style="padding-top:6px"><button class="btn" type="submit">Join the community</button></div>
+  </form>
+  <div class="ok" id="ok"></div>
+</div></div>
+
+<footer><div class="wrap" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;width:100%">
+  <span>OURCOMPUTE // the people's compute network</span>
+  <span>Free AI for all. Forever. No subscriptions.</span>
+  <span><a href="/terms/" style="color:inherit;text-decoration:none">terms</a> · <a href="/privacy/" style="color:inherit;text-decoration:none">privacy</a></span>
+</div></footer>
+
+<script>
+  const el=(id)=>document.getElementById(id);
+  async function powSolve(){
+  const c=await (await fetch('/api/pow')).json();
+  const enc=new TextEncoder();
+  for(let n=0;n<2000000;n++){
+    const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(c.challenge+n)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+    if(h.startsWith(c.prefix))return{challenge:c.challenge,nonce:n};
+  }
+  throw new Error('no solution');
+}
+el('signup-form').addEventListener('submit',async e=>{
+    e.preventDefault();
+    const h=el('handle').value.trim(), p=el('pass').value;
+    const ok=el('ok');
+    ok.style.display='block';
+    if(!el('tos').checked){ok.textContent='x please tick the box — you must agree to the Terms and Privacy Policy';return}
+    if(el('website').value){ok.textContent='x bot detected';return}
+    ok.textContent='solving…';
+    try{
+      const pw=await powSolve();
+      ok.textContent='...';
+      const r=await fetch('/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({handle:h,passphrase:p,challenge:pw.challenge,nonce:pw.nonce,tos_agreed:true,website:el('website').value})});
+      const j=await r.json();
+      if(j.error){ok.textContent='x '+j.error;}
+      else{ok.textContent='NODE // '+j.handle+' — REGISTERED.\ntoken: '+j.token+'\n\nNow download the client and run:\n  ourcompute login '+j.handle+' <your passphrase>';}
+    }catch(err){ok.textContent='x network error';}
+  });
+</script>
+<script>
+(function(){var t=localStorage.getItem('ourcompute_theme')||'light';document.documentElement.setAttribute('data-theme',t)})();
+function ttheme(){var t=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';document.documentElement.setAttribute('data-theme',t);localStorage.setItem('ourcompute_theme',t)}
+function cp(b){var t=b.parentElement.querySelector('code').textContent;function done(){b.textContent='copied';setTimeout(function(){b.textContent='copy'},1200)}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done)}else{var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);done()}}
+</script>
+</body>
+</html>

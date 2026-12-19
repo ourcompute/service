@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Account — OURCOMPUTE</title>
+<link rel="canonical" href="https://ourcompute.org/account/">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='2' fill='%23000000'/><path d='M8 2l5 2.2v3.1c0 3-2.1 5.4-5 6.7-2.9-1.3-5-3.7-5-6.7V4.2L8 2z' fill='none' stroke='%23ffffff' stroke-width='1.2' stroke-linejoin='round'/></svg>">
+<style>
+  :root{--bg:#000;--ink:#fff;--gray:#999;--dim:#666;--line:#222;--mono:'IBM Plex Mono',ui-monospace,monospace;--sans:'Archivo','Inter',sans-serif;--fill:#111}
+
+  :root[data-theme="light"]{--bg:#faf9f6;--ink:#151515;--gray:#666;--dim:#999;--line:#ddd;--fill:#f0eee9}
+  .tbtn{background:none;border:none;color:var(--dim);font:inherit;font-size:13px;letter-spacing:.12em;text-transform:uppercase;padding:5px 10px;cursor:pointer}.tbtn::after{content:"☀"}[data-theme="dark"] .tbtn::after{content:"☾"}
+  .tbtn:hover{color:var(--ink)}
+  *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink)}
+  body{font-family:var(--mono);font-size:14px;line-height:1.7;padding:0 24px 80px}
+  .wrap{max-width:680px;margin:0 auto}
+  header{display:flex;justify-content:space-between;align-items:center;padding:22px 0;border-bottom:1px solid var(--line);margin-bottom:40px}
+  .wm a{color:var(--ink);text-decoration:none;font-size:12px;letter-spacing:.22em;text-transform:uppercase;font-weight:600}
+  .acts a{color:var(--dim);text-decoration:none;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+  .acts a:hover,.acts a.on{color:var(--ink)}
+  h1{font-family:var(--sans);font-weight:500;font-size:26px;letter-spacing:-.01em;margin:0 0 8px}
+  .sub{color:var(--dim);font-size:13px;margin:0 0 36px}
+  #login input{display:block;width:100%;background:none;border:none;border-bottom:1px solid var(--line);color:var(--ink);font:inherit;padding:12px 0;outline:none;margin-bottom:18px}
+  #login button{background:var(--ink);color:var(--bg);border:none;font:inherit;font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:14px 26px;cursor:pointer;margin-top:8px}
+  .pform{max-width:380px}
+  .pform input{display:block;width:100%;background:none;border:none;border-bottom:1px solid var(--line);color:var(--ink);font:inherit;padding:12px 0;outline:none;margin-bottom:18px}
+  .pform button{background:var(--ink);color:var(--bg);border:none;font:inherit;font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:14px 26px;cursor:pointer;margin-top:8px}
+  .win{border:1px solid var(--line);padding:18px 20px;margin:0 0 12px}
+  .win .lbl{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--gray);margin-bottom:8px}
+  .win .track{height:4px;background:var(--line);margin-bottom:8px}
+  .win .fill{height:4px;background:var(--ink)}
+  .win .num{font-family:var(--sans);font-weight:600;font-size:18px}
+  .win .num span{color:var(--dim);font-weight:400;font-size:13px}
+  .row{display:flex;gap:10px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+  .row .k{flex:1;font-size:12px;color:var(--gray);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row .l{font-size:11px;color:var(--dim);letter-spacing:.1em;text-transform:uppercase;min-width:80px}
+  .row button{background:none;border:1px solid var(--line);color:var(--dim);font:inherit;font-size:10px;letter-spacing:.12em;text-transform:uppercase;padding:6px 12px;cursor:pointer}
+  .row button:hover{border-color:var(--ink);color:var(--ink)}
+  .newkey{border:1px solid var(--line);padding:18px;margin:28px 0 28px;font-size:13px;word-break:break-all;display:none}
+  .newkey b{color:var(--ink)}
+  form.create{display:flex;gap:10px;margin:36px 0 30px}
+  form.create input{flex:1;background:none;border:1px solid var(--line);color:var(--ink);font:inherit;font-size:13px;padding:10px 12px;outline:none}
+  form.create button{background:var(--ink);color:var(--bg);border:none;font:inherit;font-size:11px;letter-spacing:.14em;text-transform:uppercase;padding:0 20px;cursor:pointer}
+  h2{font-family:var(--sans);font-weight:500;font-size:18px;margin:48px 0 8px}
+  .lbl2{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--gray);margin:26px 0 8px}
+  pre.code{background:var(--fill);border:1px solid var(--line);padding:14px 16px;font-size:12px;line-height:1.6;overflow-x:auto;margin:0 0 14px;white-space:pre;color:var(--ink)}
+</style></head><body><div class="wrap">
+<header>
+  <div class="wm"><a href="/">OURCOMPUTE</a></div>
+  <div class="acts"><a href="/chat/">chat</a> &nbsp;·&nbsp; <a href="/contribute/">contribute</a> &nbsp;·&nbsp; <a href="/account/" class="on">account</a> <button class="tbtn" onclick="ttheme()" aria-label="toggle theme"></button></div>
+</header>
+
+<div id="login">
+  <h1>Sign in</h1>
+  <p class="sub">Your handle and passphrase.</p>
+  <input type="text" id="h" placeholder="handle" autocomplete="username">
+  <input type="password" id="p" placeholder="passphrase" autocomplete="current-password">
+  <label style="display:flex;gap:10px;align-items:center;cursor:pointer;font-size:11px;color:var(--dim);margin:2px 0 12px"><input type="checkbox" id="tos" style="width:auto;accent-color:currentColor"><span>I agree to the <a href="/terms/">Terms of Service</a> and <a href="/privacy/">Privacy Policy</a></span></label>
+  <button onclick="login()">Enter</button>
+</div>
+
+<div id="panel" style="display:none">
+  <h1>Account</h1>
+  <p class="sub">Signed in as <b id="who" style="color:var(--ink)">—</b>. <a href="#" onclick="signout();return false" style="color:var(--dim)">sign out</a></p>
+  <h2>Usage</h2>
+  <p class="sub">Free forever. Rolling windows. Contribution earns capacity — the more your machines give, the higher your weekly ceiling climbs.</p>
+  <div class="win"><div class="lbl">Last 5 hours</div><div class="track"><div class="fill" id="f5"></div></div><div class="num" id="n5">—</div></div>
+  <div class="win"><div class="lbl">This week</div><div class="track"><div class="fill" id="fw"></div></div><div class="num" id="nw">—</div></div>
+
+  <h2>Contribution</h2>
+  <p class="sub">What your machines have given the community, all time.</p>
+  <div class="win"><div class="lbl">Compute hours contributed</div><div class="num" id="ch">—</div></div>
+  <div class="win"><div class="lbl">Tokens generated</div><div class="num" id="ct">—</div></div>
+
+  <h2>My compute</h2>
+  <p class="sub">Machines running under this account. Stop takes effect within a minute of the machine's next check-in.</p>
+  <div id="nodes"></div>
+
+  <h2>API keys</h2>
+  <p class="sub">The endpoint speaks the standard chat format — point any client at it.</p>
+  <div class="newkey" id="newkey"></div>
+  <form class="create" onsubmit="return createKey(event)">
+    <input type="text" id="label" placeholder="label (optional)" autocomplete="off">
+    <button>Create key</button>
+  </form>
+  <div id="list"></div>
+
+  <h2>Use your key</h2>
+  <p class="sub">Base URL — <b>https://ourcompute.org/v1</b> · auth: <b>Bearer &lt;your key&gt;</b> · models: small / medium / large / xlarge / xxlarge / flash. Answers come from volunteer machines — give them a minute.</p>
+
+  <p class="lbl2">curl</p>
+  <pre class="code">curl https://ourcompute.org/v1/chat/completions \
+  -H "Authorization: Bearer sk-your-key" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"large","messages":[{"role":"user","content":"hello"}]}'</pre>
+
+  <p class="lbl2">opencode — opencode.json</p>
+  <pre class="code">{
+  "provider": {
+    "ourcompute": {
+      "npm": "@ai-sdk/openai-compatible",
+      "options": {
+        "baseURL": "https://ourcompute.org/v1",
+        "apiKey": "sk-your-key"
+      },
+      "models": { "large": {}, "xlarge": {} }
+    }
+  }
+}</pre>
+
+  <p class="lbl2">anything else</p>
+  <p class="sub">Anything that speaks the standard format works — OpenChamber, OpenClaw, the SDKs. Point it at the base URL, paste your key, pick a size. Declare <b>web_search</b> or <b>web_fetch</b> as tools and the network will use them.</p>
+
+  <h2>Passphrase</h2>
+  <p class="sub">The passphrase is the whole account — nothing else to recover it with. Write it down.</p>
+  <form class="pform" onsubmit="return chpass(event)">
+    <input type="password" id="cp0" placeholder="current passphrase" autocomplete="current-password">
+    <input type="password" id="cp1" placeholder="new passphrase" autocomplete="new-password">
+    <button>Change passphrase</button>
+  </form>
+  <p class="sub" id="cpmsg" style="min-height:24px"></p>
+</div>
+</div>
+<script>
+if(location.hash.startsWith('#token=')){localStorage.setItem('ourcompute_token',decodeURIComponent(location.hash.slice(7)));history.replaceState(null,'',location.pathname)}
+let TOKEN=localStorage.getItem('ourcompute_token')||'';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+async function login(){
+  if(!document.getElementById('tos').checked){alert('please tick the box — you must agree to the Terms and Privacy Policy');return}
+  const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({handle:$('h').value.trim().toLowerCase(),passphrase:$('p').value})});
+  const j=await r.json();
+  if(!j.token){alert(j.error||'sign-in failed');return}
+  TOKEN=j.token;localStorage.setItem('ourcompute_token',TOKEN);show();
+}
+async function signout(){
+  try{await fetch('/api/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:TOKEN})})}catch(e){}
+  localStorage.removeItem('ourcompute_token');TOKEN='';show();
+}
+function show(){
+  if(!TOKEN){$('login').style.display='';$('panel').style.display='none';return}
+  $('login').style.display='none';$('panel').style.display='block';load();
+}
+async function api(path,body){
+  const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(Object.assign({token:TOKEN},body))});
+  return r.json();
+}
+async function load(){
+  const r=await fetch('/api/account',{headers:{'Authorization':'Bearer '+TOKEN}});
+  const j=await r.json();
+  if(j.error){alert(j.error);return}
+  $('who').textContent=j.handle;
+  const u=j.usage;
+  const c=j.contribution||{hours:0,tokens:0,weekly_limit:u.limit_week,base_weekly:u.limit_week};
+  $('f5').style.width=Math.min(100,100*u.last_5h/u.limit_5h)+'%';
+  $('fw').style.width=Math.min(100,100*u.last_week/c.weekly_limit)+'%';
+  $('n5').innerHTML=u.last_5h+' <span>/ '+u.limit_5h+'</span>';
+  $('nw').innerHTML=u.last_week+' <span>/ '+c.weekly_limit+(c.weekly_limit>c.base_weekly?' · up from '+c.base_weekly+' by contribution':'')+'</span>';
+  $('ch').innerHTML=(c.hours||0)+' <span>compute-hours</span>';
+  $('ct').innerHTML=(c.tokens||0).toLocaleString()+' <span>tokens</span>';
+  const nd=$('nodes');nd.innerHTML='';
+  for(const n of (j.nodes||[])){
+    const d=document.createElement('div');d.className='row';
+    const devs=(n.devices||[]).map(x=>esc(x.name)+' → '+(x.model||'—')+(x.contributed?'':' (not contributed)')).join('; ')||'no devices';
+    d.innerHTML='<span class="k"><b style="color:var(--ink)">'+esc(n.hostname||n.node_id)+'</b> · '+esc(n.os||'?')+' · '+esc(devs)+'</span><span class="l">'+(n.online?'online':'offline')+'</span>';
+    if(n.online){const b=document.createElement('button');b.textContent='stop';
+      b.onclick=async()=>{if(!confirm('stop this machine?'))return;const r=await api('node/cmd',{node_id:n.node_id,action:'stop'});if(r.error)alert(r.error);else load()};d.appendChild(b)}
+    nd.appendChild(d);
+  }
+  if(!(j.nodes||[]).length)nd.innerHTML='<p class="sub">Nothing yet — run the installer on a machine to join.</p>';
+  const el=$('list');el.innerHTML='';
+  for(const k of (j.keys||[])){
+    const d=document.createElement('div');d.className='row';
+    d.innerHTML='<span class="k">'+(k.revoked?'<s>'+esc(k.key)+'</s>':esc(k.key))+'</span><span class="l">'+esc(k.label||'—')+'</span>';
+    if(!k.revoked){const b=document.createElement('button');b.textContent='revoke';
+      b.onclick=async()=>{await api('key/revoke',{id:k.id});load()};d.appendChild(b)}
+    el.appendChild(d);
+  }
+}
+async function createKey(e){
+  e.preventDefault();
+  const j=await api('key/new',{label:$('label').value});
+  if(j.key){$('newkey').style.display='block';$('newkey').innerHTML='new key — copy it now: <b>'+j.key+'</b>';$('label').value='';load()}
+  return false;
+}
+async function chpass(e){
+  e.preventDefault();
+  const j=await api('pass/change',{current:$('cp0').value,new:$('cp1').value});
+  if(j.ok){$('cpmsg').textContent='changed.';$('cp0').value='';$('cp1').value=''}
+  else $('cpmsg').textContent=j.error||'failed';
+  return false;
+}
+show();
+</script>
+<script>
+(function(){var t=localStorage.getItem('ourcompute_theme')||'light';document.documentElement.setAttribute('data-theme',t)})();
+function ttheme(){var t=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';document.documentElement.setAttribute('data-theme',t);localStorage.setItem('ourcompute_theme',t)}
+</script>
+</body></html>

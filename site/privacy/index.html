@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Policy — OURCOMPUTE</title>
+<link rel="canonical" href="https://ourcompute.org/privacy/">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='2' fill='%23000000'/><path d='M8 2l5 2.2v3.1c0 3-2.1 5.4-5 6.7-2.9-1.3-5-3.7-5-6.7V4.2L8 2z' fill='none' stroke='%23ffffff' stroke-width='1.2' stroke-linejoin='round'/></svg>">
+<style>
+  :root{--bg:#000;--ink:#fff;--gray:#999;--dim:#666;--line:#222;--mono:'IBM Plex Mono',ui-monospace,monospace;--sans:'Archivo','Inter',sans-serif;--fill:#111}
+  :root[data-theme="light"]{--bg:#faf9f6;--ink:#151515;--gray:#666;--dim:#999;--line:#ddd;--fill:#f0eee9}
+  *{box-sizing:border-box}
+  body{background:var(--bg);color:var(--ink);font-family:var(--mono);margin:0;font-size:13px;line-height:1.7}
+  .wrap{max-width:720px;margin:0 auto;padding:0 24px}
+  header{border-bottom:1px solid var(--line);padding:22px 0;margin-bottom:40px}
+  header .wrap{display:flex;justify-content:space-between;align-items:center}
+  .wm a{color:var(--ink);text-decoration:none;font-size:12px;letter-spacing:.22em;text-transform:uppercase;font-weight:600}
+  .acts a{color:var(--dim);text-decoration:none;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+  .tbtn{background:none;border:none;color:var(--dim);font:inherit;font-size:13px;letter-spacing:.12em;text-transform:uppercase;padding:5px 10px;cursor:pointer}.tbtn::after{content:"☀"}[data-theme="dark"] .tbtn::after{content:"☾"}
+  h1{font-size:22px;letter-spacing:.06em;margin:0 0 6px}
+  .ver{color:var(--dim);font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:36px}
+  h2{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--gray);margin:34px 0 10px}
+  p{margin:0 0 14px;color:var(--gray)}
+  p b,strong{color:var(--ink)}
+  a{color:var(--ink)}
+  footer{border-top:1px solid var(--line);padding:26px 0 60px;margin-top:50px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+</style></head><body><div class="wrap">
+<header>
+  <div class="wm"><a href="/">OURCOMPUTE</a></div>
+  <div class="acts"><a href="/chat/">chat</a> &nbsp;·&nbsp; <a href="/account/">account</a> <button class="tbtn" onclick="ttheme()" aria-label="toggle theme"></button></div>
+</header>
+
+<h1>Privacy Policy</h1>
+<div class="ver">Version 1.0 · Effective December 17, 2026</div>
+
+<p>Short version: we store what the service needs to work, nothing it doesn't, and no trackers at all.</p>
+
+<h2>1. What we store</h2>
+<p>Your handle, a hashed passphrase (scrypt — we never see the real thing), the session tokens that keep you signed in, usage stats (tokens and timings, for the rate windows and your account page), and your chats — prompts, answers, and tool calls — so you can pick up where you left off.</p>
+
+<h2>2. What we don't</h2>
+<p>No email is required. No ads, no trackers, no analytics scripts. The site keeps your session in your browser's local storage and nothing else leaves your machine.</p>
+
+<h2>3. Sign-in through Google or GitHub</h2>
+<p>If you sign in through a provider, we receive your account ID and basic profile information at sign-in, and we store the provider ID so we can recognize you next time. What the provider shares is governed by their privacy policy.</p>
+
+<h2>4. Where your data goes</h2>
+<p>Your prompts are processed on machines contributed by other members of the community, through infrastructure the service operates. Everything travels over HTTPS and lives in the service's database. Treat the journey like a postcard, not a sealed envelope — see the <a href="/terms/">Terms</a>, section 5.</p>
+
+<h2>5. Deletion</h2>
+<p>Ask and it's gone: deleting your account deletes your chats, your usage, and the machines registered to it. No data sales, no data sharing, no marketing.</p>
+
+<h2>6. Security</h2>
+<p>HTTPS everywhere, hashed passphrases, and session tokens you can revoke any time from your account page.</p>
+
+<h2>7. Changes</h2>
+<p>If this policy changes in a way that matters to you, we'll say so on the site. The version and date at the top always show what you agreed to.</p>
+
+<h2>8. Contact</h2>
+<p>Questions: legal@ourcompute.org.</p>
+
+<footer><div class="wrap" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;width:100%">
+  <span>OURCOMPUTE // the people's compute network</span>
+  <span><a href="/terms/" style="color:var(--dim)">terms</a> · <a href="/privacy/" style="color:var(--dim)">privacy</a></span>
+</div></footer>
+
+</div>
+<script>
+(function(){var t=localStorage.getItem('ourcompute_theme')||'light';document.documentElement.setAttribute('data-theme',t)})();
+function ttheme(){var t=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';document.documentElement.setAttribute('data-theme',t);localStorage.setItem('ourcompute_theme',t)}
+</script>
+</body></html>
